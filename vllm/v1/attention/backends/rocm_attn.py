@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 """Attention layer with PagedAttention and Triton prefix prefill."""
 
+import os
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
@@ -137,7 +138,8 @@ class RocmAttentionMetadataBuilder(AttentionMetadataBuilder[RocmAttentionMetadat
         )
 
         mm_ranges = common_attn_metadata.mm_req_doc_ranges
-        if mm_ranges is not None:
+        # Validation control: VLLM_AITER_MM_PREFIX_OFF=1 withholds the spans.
+        if mm_ranges is not None and os.environ.get("VLLM_AITER_MM_PREFIX_OFF") != "1":
             attn_metadata.mm_prefix_range_tensor = compute_mm_prefix_range_tensor(
                 mm_ranges, common_attn_metadata.num_reqs, seq_lens.device
             )
